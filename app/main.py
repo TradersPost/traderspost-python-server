@@ -17,7 +17,11 @@ from app.gate import Gate, Refused
 
 def make(*, api: str, address: str, client_addresses: list[str], http: httpx.AsyncClient) -> Starlette:
     gate = Gate(
-        api=api, address=address, name="traderspost-python-server", client_addresses=client_addresses, http=http
+        api=api,
+        address=address,
+        name="traderspost-python-server",
+        client_addresses=client_addresses,
+        http=http,
     )
 
     async def hello(request: Request) -> Response:
@@ -57,7 +61,11 @@ def make(*, api: str, address: str, client_addresses: list[str], http: httpx.Asy
 
 
 # Where a sign-in may go back to: the client of this app, in a browser on this computer and on a phone. The last is the `scheme` in its app.json.
-CLIENT_ADDRESSES = "http://localhost/ http://127.0.0.1/ com.example.traderspostpythonserver://signed-in"
+CLIENT_ADDRESSES = [
+    "http://localhost/",
+    "http://127.0.0.1/",
+    "com.example.traderspostpythonserver://signed-in",
+]
 
 
 def from_environment() -> Starlette:
@@ -67,7 +75,7 @@ def from_environment() -> Starlette:
     return make(
         api=os.environ.get("TRADERSPOST_BASE_URL") or api,
         address=os.environ.get("ADDRESS") or f"http://127.0.0.1:{port()}",
-        client_addresses=(os.environ.get("CLIENT_ADDRESSES") or CLIENT_ADDRESSES).split(),
+        client_addresses=(os.environ.get("CLIENT_ADDRESSES") or " ".join(CLIENT_ADDRESSES)).split(),
         http=httpx.AsyncClient(timeout=30),  # it sends a call once and never again by itself
     )
 
