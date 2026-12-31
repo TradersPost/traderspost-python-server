@@ -1,0 +1,13 @@
+{
+    "name": "traderspost-python-server",
+    "description": "The server of a trading app on TradersPost, in Python",
+    "server": {
+        "language": "python",
+        "folder": ".",
+        "install": ["uv", "sync"],
+        "start": ["uv", "run", "python", "-m", "app"],
+        "demo": ["uv", "run", "python", "-m", "app", "--demo"],
+        "test": ["uv", "run", "pytest"],
+        "nameIn": ["pyproject.toml", "uv.lock", "app/main.py", "README.md"]
+    }
+}
