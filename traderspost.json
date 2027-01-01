@@ -8,6 +8,6 @@
         "start": ["uv", "run", "python", "-m", "app"],
         "demo": ["uv", "run", "python", "-m", "app", "--demo"],
         "test": ["uv", "run", "pytest"],
-        "nameIn": ["pyproject.toml", "uv.lock", "app/main.py", "README.md"]
+        "nameIn": ["pyproject.toml", "uv.lock", "app/main.py", "app/settings.py", "README.md"]
     }
 }
