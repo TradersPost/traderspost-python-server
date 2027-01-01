@@ -29,8 +29,8 @@ Start the server again after each change: it keeps running with the code it was 
 `traderspost.json` has the commands for tools.
 
 The sign-in, the calls, the live data and the encryption are in the package `traderspost-relay`. Its README, and `config.py` and `store.py` in
-`.venv/lib/python*/site-packages/traderspost_relay/`, show what it offers. Never copy it into this app, and never change it in `.venv`: `uv sync --upgrade-package traderspost-relay`
-brings its fixes.
+`.venv/lib/python*/site-packages/traderspost_relay/`, show what it offers. Never copy it into this app, and never change it in `.venv`: for its fixes, put
+its newer tag into `pyproject.toml` and run `uv sync`.
 
 ## Never break these
 
