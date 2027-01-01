@@ -14,7 +14,7 @@ constraint-dependencies = ["cryptography<49; sys_platform == 'darwin' and platfo
 
 [tool.uv.sources]
 # It is not on PyPI yet.
-traderspost-relay = { git = "https://github.com/TradersPost/traderspost-python-relay" }
+traderspost-relay = { git = "https://github.com/TradersPost/traderspost-python-relay", tag = "v0.1.0" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

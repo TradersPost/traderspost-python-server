@@ -884,7 +884,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.31" },
     { name = "starlette", specifier = ">=1.0" },
     { name = "traderspost", extras = ["async", "streaming"], specifier = ">=0.7,<0.8" },
-    { name = "traderspost-relay", git = "https://github.com/TradersPost/traderspost-python-relay" },
+    { name = "traderspost-relay", git = "https://github.com/TradersPost/traderspost-python-relay?tag=v0.1.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -898,7 +898,7 @@ dev = [
 [[package]]
 name = "traderspost-relay"
 version = "0.1.0"
-source = { git = "https://github.com/TradersPost/traderspost-python-relay#4ba6bc9b372cd337f97bec2e6a0c66cc11046bf3" }
+source = { git = "https://github.com/TradersPost/traderspost-python-relay?tag=v0.1.0#48fc84c0f96cd2e3d39d07a41298a1e195081bf7" }
 dependencies = [
     { name = "cryptography", version = "48.0.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'" },
     { name = "cryptography", version = "51.0.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'x86_64' or sys_platform != 'darwin'" },
