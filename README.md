@@ -71,8 +71,8 @@ you want. What it knows is in memory, so after a restart it starts anew and does
 **The server is one program that keeps running, and your code must not block it.** While `time.sleep()`, `requests`, psycopg2 or the ORM of Django waits, nobody else is
 served. Use `asyncio.sleep()` and libraries for asyncio, such as httpx, asyncpg and redis.asyncio, and `await asyncio.to_thread(...)` for what has none. `who.client` is fine.
 
-What all such servers share is the package [`traderspost-relay`](https://github.com/TradersPost/traderspost-python-relay). You get its fixes with
-`uv sync --upgrade-package traderspost-relay`. It is not on PyPI yet, so `pyproject.toml` says where it is.
+What all such servers share is the package [`traderspost-relay`](https://github.com/TradersPost/traderspost-python-relay). It is not on PyPI yet, so `pyproject.toml`
+names its version on GitHub. For its fixes, put the newer version there and run `uv sync`.
 
 ## Where sign-ins are kept
 
