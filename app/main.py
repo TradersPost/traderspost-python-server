@@ -1,84 +1,79 @@
-import os
-import sys
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+"""Your own code. Your server starts here.
 
-import httpx
-from starlette.applications import Starlette
-from starlette.middleware import Middleware
-from starlette.middleware.cors import CORSMiddleware
+It must not block: while ``time.sleep()``, requests or psycopg2 waits, nobody else is served. Use ``asyncio.sleep()`` and
+libraries for asyncio, as ``postgres.py`` does."""
+
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
-from traderspost import ApiError, TradersPostError
+from traderspost import Scope
+from traderspost.stream_messages import Message
+from traderspost.streaming import Subscription
+from traderspost_relay import Allow, Change, Config, Person, Relay, Store
 
-from app.gate import Gate, Refused
+from app.alerts import Alerts
+from app.settings import Settings
 
-
-def make(*, api: str, address: str, client_addresses: list[str], http: httpx.AsyncClient) -> Starlette:
-    gate = Gate(
-        api=api,
-        address=address,
-        name="traderspost-python-server",
-        client_addresses=client_addresses,
-        http=http,
-    )
-
-    async def hello(request: Request) -> Response:
-        """A call of your own, made with the SDK for the person who is signed in. Your server starts here."""
-        async with await gate.traderspost(request) as traderspost:
-            account = await traderspost.account.get()
-
-        return JSONResponse({"hello": account.name})
-
-    async def refused(_: Request, error: Exception) -> Response:
-        assert isinstance(error, Refused)
-
-        return error.answer
-
-    async def failed(_: Request, error: Exception) -> Response:
-        """TradersPost refused a call of your own, or did not answer."""
-        status = error.status if isinstance(error, ApiError) and error.status >= 400 else 502
-
-        return Refused(status, "traderspost_failed", "TradersPost did not do this.").answer
-
-    @asynccontextmanager
-    async def lifespan(_: Starlette) -> AsyncIterator[None]:
-        yield
-        await http.aclose()
-
-    return Starlette(
-        routes=[Route("/hello", hello), *gate.routes],
-        # Any page may ask, as only the client has a token. There are no cookies.
-        middleware=[
-            Middleware(
-                CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"], expose_headers=["*"]
-            )
-        ],
-        exception_handlers={Refused: refused, TradersPostError: failed},
-        lifespan=lifespan,
-    )
-
-
-# Where a sign-in may go back to: the client of this app, in a browser on this computer and on a phone. The last is the `scheme` in its app.json.
-CLIENT_ADDRESSES = [
-    "http://localhost/",
-    "http://127.0.0.1/",
-    "com.example.traderspostpythonserver://signed-in",
+# What the client may call: it can read everything, and open the live data. Anything else is refused, orders too. Add what
+# your app needs, one line each, such as `Allow("POST", "/v1/connection-accounts/[^/]+/orders")`.
+ALLOWED = [
+    Allow("GET", "/v1(/[A-Za-z0-9%][A-Za-z0-9._~:=!%-]*)+"),
+    Allow("POST", "/v1/streaming/sessions"),
 ]
 
+# What the client may ask for. Trading with real money is not in it.
+SCOPES = [
+    Scope.READ_ACCOUNT,
+    Scope.READ_TRADING,
+    Scope.WRITE_TRADING_PAPER,
+    Scope.STREAM_MARKET,
+    Scope.STREAM_TRADING,
+]
 
-def from_environment() -> Starlette:
-    # With --demo it talks to the pretend TradersPost server that `npm run demo` of the client starts.
-    api = "http://127.0.0.1:8898" if "--demo" in sys.argv else "https://api.traderspost.io"
+alerts = Alerts()
 
-    return make(
-        api=os.environ.get("TRADERSPOST_BASE_URL") or api,
-        address=os.environ.get("ADDRESS") or f"http://127.0.0.1:{port()}",
-        client_addresses=(os.environ.get("CLIENT_ADDRESSES") or " ".join(CLIENT_ADDRESSES)).split(),
-        http=httpx.AsyncClient(timeout=30),  # it sends a call once and never again by itself
+
+async def start(who: Person) -> None:
+    """Called when your code begins for a person: when their app opens live data, or with ALWAYS_ON as soon as they signed
+    in and after each restart. What it subscribes to goes on until they close the app, or with ALWAYS_ON for as long as
+    they are signed in."""
+    who.subscribe(Subscription.trading())
+    # Prices for a strategy of your own come the same way, from the data of TradersPost or of a broker account:
+    #
+    #     who.subscribe(Subscription.bars(["AAPL"], "1m", sources=["traderspost"]))
+
+
+async def happened(who: Person, message: Message) -> None:
+    """Gets all of it, in order: orders, positions and prices. `who.client` is the SDK for the person."""
+    await alerts.happened(who, message)
+
+
+async def before(change: Change) -> None:
+    """Called before the client changes something, such as an order. Refuse it with `raise Refused(...)`, or change its
+    body."""
+
+
+async def hello(request: Request, who: Person) -> Response:
+    """A call of your own."""
+    return JSONResponse({"hello": who.name})
+
+
+def make(settings: Settings, store: Store | None = None) -> Relay:
+    relay = Relay(
+        Config(
+            name="traderspost-python-server",
+            api=settings.api,
+            address=settings.address,
+            client_addresses=settings.client_addresses,
+            allowed=ALLOWED,
+            scopes=SCOPES,
+            store=store,
+            secret=settings.secret,
+            always_on=settings.always_on,
+            start=start,
+            happened=happened,
+            before=before,
+        )
     )
+    relay.handle("GET /hello", hello)
 
-
-def port() -> int:
-    return int(os.environ.get("PORT") or 8000)
+    return relay

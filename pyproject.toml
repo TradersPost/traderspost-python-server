@@ -2,13 +2,19 @@
 name = "traderspost-python-server"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["httpx>=0.28", "starlette>=1.0", "traderspost[async,streaming]>=0.6,<0.7", "uvicorn>=0.38"]
+dependencies = ["asyncpg>=0.31", "starlette>=1.0", "traderspost[async,streaming]>=0.7,<0.8", "traderspost-relay"]
 
 [dependency-groups]
-dev = ["mypy>=1.18", "pytest>=9", "ruff>=0.14"]
+dev = ["asyncpg-stubs>=0.31", "mypy>=1.18", "pytest>=9", "ruff>=0.14"]
 
 [tool.uv]
 package = false
+# For a Python that is made for Intel Macs, which also runs on the others: newer ones have no build for it.
+constraint-dependencies = ["cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+# It is not on PyPI yet.
+traderspost-relay = { git = "https://github.com/TradersPost/traderspost-python-relay" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
